@@ -1,0 +1,938 @@
+import 'package:flutter/material.dart';
+
+void main() {
+  runApp(const ArtoraApp());
+}
+
+class ArtoraApp extends StatelessWidget {
+  const ArtoraApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'Artora',
+      theme: ThemeData(
+        primarySwatch: Colors.blue,
+      ),
+      home: const MainScreen(),
+    );
+  }
+}
+
+class MainScreen extends StatefulWidget {
+  const MainScreen({super.key});
+
+  @override
+  State<MainScreen> createState() => _MainScreenState();
+}
+
+class _MainScreenState extends State<MainScreen> {
+  int currentIndex = 0;
+
+  final List<Widget> pages = const [
+    HomeScreen(),
+    OrderScreen(),
+    WalletScreen(),
+    ProfileScreen(),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: pages[currentIndex],
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: currentIndex,
+        selectedItemColor: Colors.blue,
+        unselectedItemColor: Colors.grey,
+        onTap: (index) {
+          setState(() {
+            currentIndex = index;
+          });
+        },
+        items: const [
+          BottomNavigationBarItem(
+            icon: Icon(Icons.home),
+            label: "Home",
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.brush),
+            label: "Order",
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.account_balance_wallet),
+            label: "Wallet",
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.person),
+            label: "Profile",
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class HomeScreen extends StatelessWidget {
+  const HomeScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text("Artora"),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Card(
+            child: ListTile(
+              leading: Icon(Icons.card_giftcard),
+              title: Text("Daily Scratch Card"),
+              subtitle: Text("Watch ad and win rewards"),
+            ),
+          ),
+          SizedBox(height: 10),
+          Card(
+            child: ListTile(
+              leading: Icon(Icons.auto_fix_high),
+              title: Text("AI Sketch Generator"),
+              subtitle: Text("Convert photo into sketch"),
+            ),
+          ),
+          SizedBox(height: 10),
+          Card(
+            child: ListTile(
+              leading: Icon(Icons.video_library),
+              title: Text("Status & Shayari"),
+              subtitle: Text("Download and share"),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class OrderScreen extends StatelessWidget {
+  const OrderScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text("Order Art"),
+      ),
+      body: const Center(
+        child: Text("Order Sketch / Gifts"),
+      ),
+    );
+  }
+}
+
+class WalletScreen extends StatelessWidget {
+  const WalletScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text("Reward Wallet"),
+      ),
+      body: const Center(
+        child: Text("₹0 Balance"),
+      ),
+    );
+  }
+}
+
+class ProfileScreen extends StatelessWidget {
+  const ProfileScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text("Profile"),
+      ),
+      body: const Center(
+        child: Text("User Profile"),
+      ),
+    );
+  }
+}
+dependencies:
+  flutter:
+    sdk: flutter
+
+  firebase_core: ^3.8.0
+  firebase_auth: ^5.3.3
+flutter pub get
+import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'login_screen.dart';
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  await Firebase.initializeApp();
+
+  runApp(const MyApp());
+}
+
+class MyApp extends StatelessWidget {
+  const MyApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      home: LoginScreen(),
+    );
+  }
+}
+import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+
+class LoginScreen extends StatefulWidget {
+  const LoginScreen({super.key});
+
+  @override
+  State<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends State<LoginScreen> {
+
+  final phoneController = TextEditingController();
+
+  String verificationId = "";
+
+  Future sendOTP() async {
+
+    await FirebaseAuth.instance.verifyPhoneNumber(
+
+      phoneNumber: "+91${phoneController.text}",
+
+      verificationCompleted:
+          (PhoneAuthCredential credential) async {
+
+        await FirebaseAuth.instance
+            .signInWithCredential(credential);
+      },
+
+      verificationFailed:
+          (FirebaseAuthException e) {
+
+        print(e.message);
+      },
+
+      codeSent:
+          (String verId, int? resendToken) {
+
+        verificationId = verId;
+
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) =>
+                OtpScreen(
+                  verificationId: verificationId,
+                ),
+          ),
+        );
+      },
+
+      codeAutoRetrievalTimeout:
+          (String verId) {},
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+
+    return Scaffold(
+
+      appBar: AppBar(
+        title: const Text("Artora Login"),
+      ),
+
+      body: Padding(
+
+        padding: const EdgeInsets.all(20),
+
+        child: Column(
+
+          children: [
+
+            TextField(
+              controller: phoneController,
+              keyboardType: TextInputType.phone,
+              decoration: const InputDecoration(
+                hintText: "Enter Mobile Number",
+              ),
+            ),
+
+            const SizedBox(height: 20),
+
+            ElevatedButton(
+              onPressed: sendOTP,
+              child: const Text("Send OTP"),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+class OtpScreen extends StatefulWidget {
+
+  final String verificationId;
+
+  const OtpScreen({
+    super.key,
+    required this.verificationId,
+  });
+
+  @override
+  State<OtpScreen> createState() => _OtpScreenState();
+}
+
+class _OtpScreenState extends State<OtpScreen> {
+
+  final otpController = TextEditingController();
+
+  Future verifyOTP() async {
+
+    PhoneAuthCredential credential =
+        PhoneAuthProvider.credential(
+
+      verificationId:
+      widget.verificationId,
+
+      smsCode:
+      otpController.text,
+    );
+
+    await FirebaseAuth.instance
+        .signInWithCredential(
+      credential,
+    );
+
+    ScaffoldMessenger.of(context)
+        .showSnackBar(
+      const SnackBar(
+        content: Text("Login Success"),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+
+    return Scaffold(
+
+      appBar: AppBar(
+        title: const Text("Verify OTP"),
+      ),
+
+      body: Padding(
+
+        padding:
+        const EdgeInsets.all(20),
+
+        child: Column(
+
+          children: [
+
+            TextField(
+              controller: otpController,
+              keyboardType:
+              TextInputType.number,
+              decoration:
+              const InputDecoration(
+                hintText: "Enter OTP",
+              ),
+            ),
+
+            const SizedBox(height: 20),
+
+            ElevatedButton(
+              onPressed: verifyOTP,
+              child: const Text(
+                "Verify OTP",
+              ),
+            )
+          ],
+        ),
+      ),
+    );
+  }
+}
+Reward Wallet
+
+₹35
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+class WalletService {
+
+  final FirebaseFirestore firestore =
+      FirebaseFirestore.instance;
+
+  Future<void> addReward({
+    required String uid,
+    required double amount,
+    required String reason,
+  }) async {
+
+    DocumentReference userRef =
+        firestore.collection('users').doc(uid);
+
+    await firestore.runTransaction((transaction) async {
+
+      DocumentSnapshot snapshot =
+          await transaction.get(userRef);
+
+      double currentBalance =
+          (snapshot['walletBalance'] ?? 0).toDouble();
+
+      double newBalance =
+          currentBalance + amount;
+
+      transaction.update(userRef, {
+        'walletBalance': newBalance,
+      });
+
+      transaction.set(
+        firestore.collection(
+          'wallet_transactions',
+        ).doc(),
+        {
+          'uid': uid,
+          'amount': amount,
+          'type': 'credit',
+          'reason': reason,
+          'createdAt':
+              FieldValue.serverTimestamp(),
+        },
+      );
+    });
+  }
+}
+double orderAmount = 399;
+double walletBalance = 50;
+
+double finalPayable =
+    orderAmount - walletBalance;
+
+if (finalPayable < 0) {
+  finalPayable = 0;
+}
+await WalletService().addReward(
+  uid: userId,
+  amount: 20,
+  reason: "Video Review Reward",
+);
+await WalletService().addReward(
+  uid: userId,
+  amount: 5,
+  reason: "Daily Scratch Reward",
+);
+{
+  "uid":"abc123",
+  "mobile":"9876543210",
+  "walletBalance":35
+}
+import 'dart:math';
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+class ScratchCardService {
+
+  final FirebaseFirestore firestore =
+      FirebaseFirestore.instance;
+
+  Future<int?> claimDailyReward(String uid) async {
+
+    DocumentReference userRef =
+        firestore.collection("users").doc(uid);
+
+    DocumentSnapshot userDoc =
+        await userRef.get();
+
+    Timestamp? lastScratch =
+        userDoc["lastScratch"];
+
+    DateTime now = DateTime.now();
+
+    // Daily Limit Check
+
+    if (lastScratch != null) {
+
+      DateTime lastDate =
+          lastScratch.toDate();
+
+      if (lastDate.year == now.year &&
+          lastDate.month == now.month &&
+          lastDate.day == now.day) {
+
+        return null;
+      }
+    }
+
+    List<int> rewards = [
+      2,
+      5,
+      10,
+      15,
+      20
+    ];
+
+    int reward =
+        rewards[Random().nextInt(
+          rewards.length,
+        )];
+
+    await firestore.runTransaction(
+      (transaction) async {
+
+        DocumentSnapshot snapshot =
+            await transaction.get(
+              userRef,
+            );
+
+        double currentWallet =
+            (snapshot["walletBalance"] ?? 0)
+                .toDouble();
+
+        transaction.update(
+          userRef,
+          {
+            "walletBalance":
+                currentWallet + reward,
+            "lastScratch":
+                FieldValue.serverTimestamp(),
+          },
+        );
+
+        transaction.set(
+          firestore
+              .collection(
+                "wallet_transactions",
+              )
+              .doc(),
+          {
+            "uid": uid,
+            "amount": reward,
+            "type": "credit",
+            "reason":
+                "Daily Scratch Reward",
+            "createdAt":
+                FieldValue.serverTimestamp(),
+          },
+        );
+      },
+    );
+
+    return reward;
+  }
+}
+ElevatedButton(
+
+  onPressed: () async {
+
+    int? reward = await
+        ScratchCardService()
+            .claimDailyReward(uid);
+
+    if(reward == null){
+
+      ScaffoldMessenger.of(context)
+          .showSnackBar(
+
+        SnackBar(
+          content: Text(
+            "आज का Scratch पहले ही उपयोग कर चुके हैं",
+          ),
+        ),
+      );
+
+      return;
+    }
+
+    showDialog(
+      context: context,
+      builder: (_) {
+
+        return AlertDialog(
+
+          title: Text(
+            "बधाई हो 🎉",
+          ),
+
+          content: Text(
+            "आपको ₹$reward Reward मिला",
+          ),
+        );
+      },
+    );
+  },
+
+  child: Text(
+    "Scratch Now",
+  ),
+)
+{
+  "uid":"abc123",
+  "mobile":"9876543210",
+  "walletBalance":45,
+  "lastScratch":"timestamp"
+}
+import 'package:flutter/material.dart';
+
+class OrderScreen extends StatefulWidget {
+  const OrderScreen({super.key});
+
+  @override
+  State<OrderScreen> createState() => _OrderScreenState();
+}
+
+class _OrderScreenState extends State<OrderScreen> {
+
+  String sketchType = "Pencil";
+  String size = "A4";
+  int faces = 1;
+
+  double price = 319;
+
+  void calculatePrice() {
+
+    double total = 319;
+
+    if (sketchType == "Color") {
+      total += 100;
+    }
+
+    if (size == "A3") {
+      total += 150;
+    }
+
+    total += (faces - 1) * 80;
+
+    setState(() {
+      price = total;
+    });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    calculatePrice();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+
+    return Scaffold(
+
+      appBar: AppBar(
+        title: const Text("Order Sketch"),
+      ),
+
+      body: Padding(
+
+        padding: const EdgeInsets.all(16),
+
+        child: Column(
+
+          children: [
+
+            DropdownButton<String>(
+              value: sketchType,
+              isExpanded: true,
+              items: const [
+                DropdownMenuItem(
+                  value: "Pencil",
+                  child: Text("Pencil Sketch"),
+                ),
+                DropdownMenuItem(
+                  value: "Color",
+                  child: Text("Color Sketch"),
+                ),
+              ],
+              onChanged: (value) {
+                sketchType = value!;
+                calculatePrice();
+              },
+            ),
+
+            const SizedBox(height: 15),
+
+            DropdownButton<String>(
+              value: size,
+              isExpanded: true,
+              items: const [
+                DropdownMenuItem(
+                  value: "A4",
+                  child: Text("A4"),
+                ),
+                DropdownMenuItem(
+                  value: "A3",
+                  child: Text("A3"),
+                ),
+              ],
+              onChanged: (value) {
+                size = value!;
+                calculatePrice();
+              },
+            ),
+
+            const SizedBox(height: 15),
+
+            DropdownButton<int>(
+              value: faces,
+              isExpanded: true,
+              items: List.generate(
+                5,
+                (index) => DropdownMenuItem(
+                  value: index + 1,
+                  child: Text("${index + 1} Face"),
+                ),
+              ),
+              onChanged: (value) {
+                faces = value!;
+                calculatePrice();
+              },
+            ),
+
+            const SizedBox(height: 30),
+
+            Text(
+              "Total Price",
+              style: TextStyle(
+                fontSize: 18,
+              ),
+            ),
+
+            Text(
+              "₹${price.toStringAsFixed(0)}",
+              style: const TextStyle(
+                fontSize: 35,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+
+            const SizedBox(height: 20),
+
+            ElevatedButton(
+              onPressed: () {
+
+                double advance =
+                    price * 0.5;
+
+                ScaffoldMessenger.of(context)
+                    .showSnackBar(
+
+                  SnackBar(
+                    content: Text(
+                      "Advance Payment ₹${advance.toStringAsFixed(0)}",
+                    ),
+                  ),
+                );
+              },
+              child: const Text(
+                "Proceed To Pay 50%",
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+image_picker: ^1.1.2
+flutter pub get
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+
+class ImageUploadScreen extends StatefulWidget {
+  const ImageUploadScreen({super.key});
+
+  @override
+  State<ImageUploadScreen> createState() =>
+      _ImageUploadScreenState();
+}
+
+class _ImageUploadScreenState
+    extends State<ImageUploadScreen> {
+
+  File? selectedImage;
+
+  Future<void> pickImage() async {
+
+    final ImagePicker picker =
+        ImagePicker();
+
+    final XFile? image =
+        await picker.pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 70,
+    );
+
+    if (image != null) {
+
+      setState(() {
+
+        selectedImage =
+            File(image.path);
+
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+
+    return Scaffold(
+
+      appBar: AppBar(
+        title:
+            const Text("Upload Photo"),
+      ),
+
+      body: Padding(
+
+        padding:
+            const EdgeInsets.all(16),
+
+        child: Column(
+
+          children: [
+
+            Container(
+
+              height: 250,
+
+              width: double.infinity,
+
+              decoration: BoxDecoration(
+                border: Border.all(),
+              ),
+
+              child: selectedImage == null
+
+                  ? const Center(
+                      child:
+                          Text("No Image Selected"),
+                    )
+
+                  : Image.file(
+                      selectedImage!,
+                      fit: BoxFit.cover,
+                    ),
+            ),
+
+            const SizedBox(
+              height: 20,
+            ),
+
+            ElevatedButton(
+
+              onPressed: pickImage,
+
+              child: const Text(
+                "Choose Image",
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+class OrderService {
+
+  final FirebaseFirestore firestore =
+      FirebaseFirestore.instance;
+
+  Future<void> createOrder({
+
+    required String userId,
+    required String customerName,
+    required String mobile,
+    required String sketchType,
+    required String size,
+    required int faces,
+    required double price,
+    required String imageUrl,
+
+  }) async {
+
+    await firestore.collection("orders").add({
+
+      "userId": userId,
+
+      "customerName": customerName,
+
+      "mobile": mobile,
+
+      "sketchType": sketchType,
+
+      "size": size,
+
+      "faces": faces,
+
+      "price": price,
+
+      "advancePaid": price * 0.5,
+
+      "imageUrl": imageUrl,
+
+      "status": "Pending",
+
+      "createdAt":
+          FieldValue.serverTimestamp(),
+    });
+  }
+}
+ElevatedButton(
+
+  onPressed: () async {
+
+    await OrderService().createOrder(
+
+      userId: uid,
+
+      customerName: name,
+
+      mobile: phone,
+
+      sketchType: sketchType,
+
+      size: size,
+
+      faces: faces,
+
+      price: price,
+
+      imageUrl: imageUrl,
+    );
+
+    ScaffoldMessenger.of(context)
+        .showSnackBar(
+
+      const SnackBar(
+        content: Text(
+          "Order Created Successfully",
+        ),
+      ),
+    );
+  },
+
+  child: const Text(
+    "Create Order",
+  ),
+)
